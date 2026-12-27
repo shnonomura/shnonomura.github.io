@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Central de Guias HTML — Hub Power Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#eff6fc',
+              100: '#deecf9',
+              200: '#c7e0f4',
+              600: '#0f6cbd',
+              700: '#0c5493',
+              800: '#094375',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .dropzone-active { border-color: #0f6cbd !important; background-color: #eff6fc !important; }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-in { animation: toastIn 0.2s ease-out forwards; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased h-screen w-screen overflow-hidden flex">
+
+  <!-- Backdrop Mobile -->
+  <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-900/40 z-30 hidden lg:hidden"></div>
+
+  <!-- Sidebar -->
+  <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-80 max-w-[88vw] bg-white border-r border-slate-200 flex flex-col h-full -translate-x-full lg:translate-x-0 transition-transform duration-200">
+    <div class="p-4 border-b border-slate-200 flex items-center justify-between gap-2">
+      <button type="button" id="btn-home-brand" class="flex items-center gap-3 text-left cursor-pointer">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-brand-800 text-white flex items-center justify-center text-lg shadow-sm">
+          📚
+        </div>
+        <div>
+          <h1 class="text-sm font-bold text-slate-900 leading-tight">Central de Guias HTML</h1>
+          <p class="text-[11px] text-slate-500">Hub Power Platform v2</p>
+        </div>
+      </button>
+      <button type="button" id="btn-close-sidebar" class="lg:hidden p-2 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer" aria-label="Fechar menu">✕</button>
+    </div>
+
+    <div class="p-3.5 space-y-2.5 border-b border-slate-100">
+      <button type="button" id="btn-add-page" class="w-full flex items-center justify-center gap-2 bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-semibold text-sm py-2.5 px-4 rounded-xl shadow-sm transition cursor-pointer">
+        <span>+</span>
+        <span>Adicionar nova página</span>
+      </button>
+
+      <div class="relative">
+        <input id="search-input" type="text" placeholder="Buscar por título ou categoria..." class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-600/30 focus:border-brand-600" />
+      </div>
+
+      <div class="flex items-center justify-between gap-2">
+        <select id="category-filter" class="flex-1 text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none focus:border-brand-600">
+          <option value="Todas">Todas as categorias</option>
+        </select>
+        <span id="page-count-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-brand-50 text-brand-700 border border-brand-200 shrink-0">0 páginas</span>
+      </div>
+    </div>
+
+    <div class="px-3 pt-3 pb-1">
+      <button type="button" id="btn-nav-home" class="w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-semibold bg-brand-50 text-brand-700 cursor-pointer">
+        <span>🏠 Visão Geral</span>
+      </button>
+    </div>
+
+    <nav id="pages-list" class="flex-1 overflow-y-auto px-3 py-2 space-y-1.5" aria-label="Páginas HTML"></nav>
+
+    <div class="p-3 border-t border-slate-200 bg-slate-50 space-y-1.5">
+      <div class="grid grid-cols-2 gap-1.5">
+        <button type="button" id="btn-export-json" class="px-2.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 cursor-pointer">
+          Exportar JSON
+        </button>
+        <label class="px-2.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-100 cursor-pointer text-center">
+          Importar JSON
+          <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+      </div>
+      <button type="button" id="btn-restore-defaults" class="w-full px-2.5 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-50 rounded-lg cursor-pointer">
+        Restaurar anexos originais
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Area -->
+  <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+    <header class="h-16 bg-white border-b border-slate-200 px-4 flex items-center justify-between gap-3 shrink-0">
+      <div class="flex items-center gap-3 min-w-0">
+        <button type="button" id="btn-toggle-sidebar" class="p-2 rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer shrink-0" aria-label="Alternar barra lateral">☰</button>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <h2 id="header-title" class="text-sm sm:text-base font-bold text-slate-900 truncate">Visão Geral</h2>
+            <span id="header-category" class="hidden text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200 shrink-0"></span>
+          </div>
+          <p id="header-filename" class="text-[11px] text-slate-500 truncate">Gerenciador de páginas HTML interativas</p>
+        </div>
+      </div>
+
+      <!-- Barra de ações da página ativa -->
+      <div id="viewer-actions" class="hidden items-center gap-1.5 sm:gap-2 shrink-0">
+        <button type="button" id="btn-open-tab" class="px-2.5 py-1.5 text-xs font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 rounded-lg cursor-pointer">
+          Abrir em nova aba
+        </button>
+        <button type="button" id="btn-download-html" class="px-2.5 py-1.5 text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-lg cursor-pointer">
+          Baixar .html
+        </button>
+        <button type="button" id="btn-edit-page" class="px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg cursor-pointer">
+          Editar
+        </button>
+        <button type="button" id="btn-delete-page" class="px-2.5 py-1.5 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg cursor-pointer">
+          Excluir
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 relative min-h-0 overflow-hidden">
+      <!-- Dashboard -->
+      <div id="dashboard-view" class="h-full overflow-y-auto p-4 sm:p-6 lg:p-8">
+        <div class="max-w-6xl mx-auto space-y-6">
+          <div class="rounded-2xl bg-gradient-to-r from-brand-700 via-brand-600 to-indigo-700 text-white p-6 sm:p-8 shadow-md flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div class="space-y-1.5 max-w-2xl">
+              <p class="text-xs font-semibold uppercase tracking-wider text-brand-100">Hub Interativo Local</p>
+              <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Central de Guias HTML</h1>
+              <p class="text-sm sm:text-base text-brand-100">
+                Visualize seus anexos HTML em um iframe isolado, adicione novas páginas por upload ou código bruto e mantenha tudo salvo no navegador.
+              </p>
+            </div>
+            <button type="button" id="btn-dashboard-add" class="shrink-0 px-5 py-3 rounded-xl bg-white text-brand-700 font-bold text-sm shadow hover:bg-brand-50 cursor-pointer">
+              + Adicionar nova página
+            </button>
+          </div>
+
+          <div id="dashboard-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </div>
+      </div>
+
+      <!-- Visualizador iframe isolado -->
+      <div id="viewer-view" class="hidden w-full h-full bg-white">
+        <iframe
+          id="html-iframe"
+          class="w-full h-full border-0 block"
+          title="Visualizador HTML"
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+        ></iframe>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal: Adicionar / Editar Página HTML -->
+  <div id="page-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/55">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 id="modal-title" class="text-lg font-bold text-slate-900">Adicionar / Editar Página HTML</h3>
+          <p class="text-xs text-slate-500">Envie um arquivo .html ou cole o HTML bruto abaixo.</p>
+        </div>
+        <button type="button" id="btn-close-modal" class="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">✕</button>
+      </div>
+
+      <form id="page-form" class="flex-1 overflow-y-auto p-6 space-y-4">
+        <input type="hidden" id="edit-page-id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="sm:col-span-2">
+            <label for="input-title" class="block text-xs font-semibold text-slate-700 mb-1">Título *</label>
+            <input id="input-title" type="text" required placeholder="Ex.: Guia de Fórmulas DAX" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-brand-600" />
+          </div>
+          <div>
+            <label for="input-category" class="block text-xs font-semibold text-slate-700 mb-1">Categoria</label>
+            <input id="input-category" type="text" list="category-datalist" placeholder="Ex.: Power Automate" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-brand-600" />
+            <datalist id="category-datalist">
+              <option value="Power Automate"></option>
+              <option value="Power Apps"></option>
+              <option value="SharePoint"></option>
+              <option value="Power BI"></option>
+              <option value="Geral"></option>
+            </datalist>
+          </div>
+        </div>
+
+        <div>
+          <label for="input-filename" class="block text-xs font-semibold text-slate-700 mb-1">Nome do arquivo (.html)</label>
+          <input id="input-filename" type="text" placeholder="ex.: meu_guia.html" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-brand-600" />
+        </div>
+
+        <!-- Upload / Arrastar .html -->
+        <div id="dropzone" class="border-2 border-dashed border-slate-300 rounded-xl p-5 text-center hover:border-brand-600 hover:bg-brand-50/40 transition cursor-pointer">
+          <input id="input-html-file" type="file" accept=".html,.htm,text/html" class="hidden" />
+          <p class="text-sm font-semibold text-slate-800">Clique ou arraste um arquivo <code>.html</code> aqui</p>
+          <p class="text-xs text-slate-500 mt-1">Lê via FileReader e preenche título, nome do arquivo e código automaticamente.</p>
+        </div>
+
+        <!-- Textarea HTML bruto -->
+        <div>
+          <label for="input-html-code" class="block text-xs font-semibold text-slate-700 mb-1">Código HTML bruto *</label>
+          <textarea id="input-html-code" rows="9" required placeholder="<!DOCTYPE html>..." class="w-full font-mono text-xs p-3 bg-slate-900 text-slate-100 rounded-xl border border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-600"></textarea>
+        </div>
+
+        <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+          <button type="button" id="btn-cancel-modal" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="px-5 py-2 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-lg shadow-sm cursor-pointer">
+            Salvar Página
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Confirmação -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/55">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md p-6 space-y-4">
+      <h4 id="confirm-title" class="text-base font-bold text-slate-900">Confirmar</h4>
+      <p id="confirm-message" class="text-sm text-slate-600"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" id="btn-confirm-cancel" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 cursor-pointer">Cancelar</button>
+        <button type="button" id="btn-confirm-ok" class="px-4 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg cursor-pointer">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'central_guias_html_v2';
+      let memoryFallbackPages = null;
+
+      // Anexo 1 — HTML completo via template literal
+      const POWER_AUTOMATE_HTML = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guia & Checklist Interativo — Power Automate: Coluna SharePoint Alterada</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --primary: #0f6cbd;
+      --primary-dark: #0c5493;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --success: #107c10;
+      --code-bg: #1e293b;
+      --code-text: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, #0f6cbd, #0b4a82);
+      color: #fff;
+      padding: 28px 20px 20px;
+      text-align: center;
+    }
+    header h1 { margin: 0 0 6px; font-size: 1.6rem; }
+    header p { margin: 0; opacity: 0.9; font-size: 0.95rem; }
+    .container { max-width: 1000px; margin: 20px auto; padding: 0 16px 40px; }
+    .progress-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .progress-bar-bg {
+      width: 100%;
+      height: 12px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--success);
+      transition: width 0.25s ease;
+    }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    button.primary:hover { background: var(--primary-dark); }
+    button:hover { opacity: 0.92; }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+    .card h2 { margin-top: 0; font-size: 1.2rem; color: var(--primary-dark); }
+    .card h3 { margin: 14px 0 8px; font-size: 1rem; }
+    pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 14px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.84rem;
+    }
+    code {
+      background: #eef2f6;
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-size: 0.88em;
+      word-break: break-word;
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.9rem; }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 9px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: #f1f5f9; font-weight: 600; }
+    .checklist label {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 6px;
+      border-bottom: 1px solid #f1f5f9;
+      cursor: pointer;
+    }
+    .checklist label:last-child { border-bottom: none; }
+    .checklist input[type="checkbox"] {
+      margin-top: 4px;
+      width: 17px;
+      height: 17px;
+      accent-color: var(--success);
+    }
+    .done { text-decoration: line-through; color: var(--muted); }
+    @media print {
+      .tabs, .actions, header p { display: none !important; }
+      .tab-panel { display: block !important; page-break-inside: avoid; }
+      body { background: #fff; }
+      .card, .progress-card { box-shadow: none; border-color: #ccc; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Power Automate: Fluxo por Alteração de Coluna no SharePoint</h1>
+    <p>Guia prático, arquitetura, cards de propriedades e checklist interativo</p>
+  </header>
+
+  <div class="container">
+    <div class="progress-card">
+      <div class="progress-header">
+        <div><strong>Progresso do Checklist:</strong> <span id="progressText">0/15 (0%)</span></div>
+        <div class="actions">
+          <button onclick="setAll(true)">Marcar tudo</button>
+          <button onclick="setAll(false)">Desmarcar tudo</button>
+          <button class="primary" onclick="window.print()">Imprimir / Salvar PDF</button>
+        </div>
+      </div>
+      <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressBar"></div></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="resumo">1. Resumo</button>
+      <button class="tab-btn" data-tab="arquitetura">2. Arquitetura</button>
+      <button class="tab-btn" data-tab="controles">3. Controles & Fórmulas</button>
+      <button class="tab-btn" data-tab="checklist">4. Checklist</button>
+    </div>
+
+    <section id="resumo" class="tab-panel active">
+      <div class="card">
+        <h2>Objetivo Central e Cenário</h2>
+        <p>Acionar um fluxo no <strong>Power Automate</strong> apenas quando um item de uma lista do SharePoint for <strong>modificado</strong> (ignorando criações) e quando uma <strong>coluna específica</strong> (ex.: <code>Status</code>) tiver seu valor alterado, com suporte para resgatar tanto o valor atual quanto o valor anterior via histórico de versões e REST API.</p>
+        <h3>Quando usar SharePoint Rules vs Power Automate</h3>
+        <ul>
+          <li><strong>SharePoint Rules:</strong> notificações simples por e-mail quando uma coluna muda (<code>Automate → Rules</code>).</li>
+          <li><strong>Power Automate:</strong> aprovações, integrações, auditoria e exibição do <strong>valor anterior</strong> + <strong>valor atual</strong>.</li>
+        </ul>
+        <h3>Boas Práticas</h3>
+        <ul>
+          <li>Use <strong>Trigger Conditions</strong> para filtrar a versão <code>1.0</code> (criação) e reduzir execuções desnecessárias.</li>
+          <li>Mantenha o <strong>Versioning</strong> ativado na lista (<em>List Settings → Versioning Settings</em>).</li>
+          <li>Use <code>SinceVersionId</code> (e não <code>SinceVersionLabel</code>) na chamada da REST API.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="arquitetura" class="tab-panel">
+      <div class="card">
+        <h2>Arquitetura / Mindmap</h2>
+        <pre>Power Automate: Fluxo por Alteração de Coluna no SharePoint
+├── SharePoint Rules (alternativa nativa simples)
+├── Pré-requisito: List Settings > Versioning Settings (Ativado)
+├── Gatilho: When an item is created or modified
+│   ├── Trigger Condition 1: VersionNumber != '1.0'
+│   └── Trigger Condition 2 (opcional): Status/Value == 'In Repair'
+├── Ação: Get changes for an item or a file (properties only)
+│   └── Since: Trigger Window Start Token
+├── Condition: Has Column Changed: Status == true (expressão)
+├── HTTP Request to SharePoint (GET)
+│   └── _api/web/lists/getbytitle('...')/items(ID)/versions(SinceVersionId)
+└── Send an email (V2)
+    ├── Atual: Status Value (do gatilho)
+    └── Anterior: body('Send_an_HTTP_request_to_SharePoint')?['d']?['Status']</pre>
+      </div>
+    </section>
+
+    <section id="controles" class="tab-panel">
+      <div class="card">
+        <h2>Gatilho: When an item is created or modified</h2>
+        <table>
+          <thead><tr><th>Propriedade</th><th>Valor / Fórmula</th><th>Observações</th></tr></thead>
+          <tbody>
+            <tr><td>Trigger Condition 1</td><td><code>@not(equals(triggerOutputs()?['body/{VersionNumber}'], '1.0'))</code></td><td>Ignora criações (versão 1.0).</td></tr>
+            <tr><td>Trigger Condition 2</td><td><code>@equals(triggerOutputs()?['body/Status/Value'], 'In Repair')</code></td><td>Opcional. Case-sensitive.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h2>Ação: Get changes & Condition</h2>
+        <table>
+          <thead><tr><th>Controle / Propriedade</th><th>Valor / Fórmula</th><th>Observações</th></tr></thead>
+          <tbody>
+            <tr><td>Get changes → Since</td><td><code>Trigger Window Start Token</code></td><td>Compara com a versão anterior.</td></tr>
+            <tr><td>Condition → Valor</td><td><code>Has Column Changed: Status</code> == <code>true</code></td><td>Usar <code>true</code> como expressão.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h2>REST API & E-mail</h2>
+        <table>
+          <thead><tr><th>Controle / Propriedade</th><th>Valor / Fórmula</th><th>Observações</th></tr></thead>
+          <tbody>
+            <tr><td>HTTP → URI</td><td><code>_api/web/lists/getbytitle('Asset Manager')/items(@{triggerOutputs()?['body/ID']})/versions(@{outputs('Get_changes_for_an_item_or_a_file_(properties_only)')?['body/SinceVersionId']})</code></td><td>Usar <code>SinceVersionId</code>.</td></tr>
+            <tr><td>Email → Valor Anterior</td><td><code>body('Send_an_HTTP_request_to_SharePoint')?['d']?['Status']</code></td><td>Valor obtido do JSON <code>d</code>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="checklist" class="tab-panel">
+      <div class="card checklist">
+        <h2>Bloco A — Etapas de Execução</h2>
+        <label><input type="checkbox" data-id="e1" /><span>1. Avaliar SharePoint Rules vs Power Automate.</span></label>
+        <label><input type="checkbox" data-id="e2" /><span>2. Confirmar Versioning ativado na lista do SharePoint.</span></label>
+        <label><input type="checkbox" data-id="e3" /><span>3. Criar fluxo com gatilho <em>When an item is created or modified</em>.</span></label>
+        <label><input type="checkbox" data-id="e4" /><span>4. Usar <code>Compose</code> (opcional) para montar a expressão de versão.</span></label>
+        <label><input type="checkbox" data-id="e5" /><span>5. Configurar Trigger Condition <code>!= '1.0'</code> e testar.</span></label>
+        <label><input type="checkbox" data-id="e6" /><span>6. Adicionar <em>Get changes</em> com <code>ID</code> e <code>Trigger Window Start Token</code>.</span></label>
+        <label><input type="checkbox" data-id="e7" /><span>7. Adicionar <em>Condition</em> verificando <code>Has Column Changed: Status == true</code>.</span></label>
+        <label><input type="checkbox" data-id="e8" /><span>8. Configurar HTTP Request usando <code>SinceVersionId</code>.</span></label>
+        <label><input type="checkbox" data-id="e9" /><span>9. Configurar e-mail com valor atual e valor anterior.</span></label>
+        <label><input type="checkbox" data-id="e10" /><span>10. (Opcional) Adicionar Trigger Condition para valor específico e validar.</span></label>
+      </div>
+      <div class="card checklist">
+        <h2>Bloco B — Propriedades por Controle</h2>
+        <label><input type="checkbox" data-id="p1" /><span>Gatilho: Site Address, List Name e Trigger Conditions com <code>@</code>.</span></label>
+        <label><input type="checkbox" data-id="p2" /><span>Get changes: ID do item e Trigger Window Start Token.</span></label>
+        <label><input type="checkbox" data-id="p3" /><span>Condition: Has Column Changed: Status == expressão <code>true</code>.</span></label>
+        <label><input type="checkbox" data-id="p4" /><span>HTTP Request: GET com nome da lista, ID e <code>SinceVersionId</code>.</span></label>
+        <label><input type="checkbox" data-id="p5" /><span>Send an email (V2): Título, Status Value atual e expressão do valor anterior.</span></label>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'pa_sp_col_change_v1';
+    const checkboxes = [...document.querySelectorAll('input[type="checkbox"]')];
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn, .tab-panel').forEach(el => el.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    function saveState() {
+      const state = {};
+      checkboxes.forEach(cb => state[cb.dataset.id] = cb.checked);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      updateProgress();
+    }
+
+    function loadState() {
+      let state = {};
+      try { state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch (e) {}
+      checkboxes.forEach(cb => {
+        cb.checked = !!state[cb.dataset.id];
+        cb.nextElementSibling.classList.toggle('done', cb.checked);
+        cb.addEventListener('change', () => {
+          cb.nextElementSibling.classList.toggle('done', cb.checked);
+          saveState();
+        });
+      });
+      updateProgress();
+    }
+
+    function setAll(val) {
+      checkboxes.forEach(cb => {
+        cb.checked = val;
+        cb.nextElementSibling.classList.toggle('done', val);
+      });
+      saveState();
+    }
+
+    function updateProgress() {
+      const done = checkboxes.filter(cb => cb.checked).length;
+      const total = checkboxes.length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      document.getElementById('progressText').textContent = \`\${done}/\${total} (\${pct}%)\`;
+      document.getElementById('progressBar').style.width = \`\${pct}%\`;
+    }
+
+    loadState();
+  <\/script>
+</body>
+</html>`;
+
+      // Anexo 2 — HTML completo via template literal
+      const POWER_APPS_HTML = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guia de Controle de Formulários no Power Apps — Recursos, Propriedades e Checklist</title>
+    <script src="https://cdn.tailwindcss.com"><\/script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        pa: {
+                            50: '#fbf5fb', 100: '#f5e6f5', 200: '#ebd0eb',
+                            600: '#742774', 700: '#5c1f5c', 800: '#4a184a', 900: '#381238',
+                        }
+                    }
+                }
+            }
+        }
+    <\/script>
+    <style>
+        .custom-checkbox:checked + .checkbox-label { color: #64748b; text-decoration: line-through; }
+        .custom-checkbox { accent-color: #742774; }
+        code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.85em; background-color: #f5e6f5; color: #5c1f5c;
+            padding: 0.15rem 0.35rem; border-radius: 0.25rem; border: 1px solid #ebd0eb;
+        }
+        @media print {
+            body { background-color: #ffffff !important; color: #0f172a !important; font-size: 10pt; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col">
+    <header class="bg-gradient-to-r from-pa-700 via-pa-600 to-pa-800 text-white shadow-md">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-pa-100 text-xs font-semibold uppercase tracking-wider mb-3">
+                Power Apps • Guia Técnico Interativo
+            </div>
+            <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight">
+                Guia de Controle de Formulários no Power Apps
+            </h1>
+            <p class="mt-2 text-pa-100 text-sm sm:text-base max-w-3xl">
+                Recursos essenciais, propriedades, boas práticas e checklist completo de implementação.
+            </p>
+        </div>
+    </header>
+
+    <div class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex-1">
+                <div class="flex items-center justify-between text-xs sm:text-sm font-semibold text-slate-700 mb-1">
+                    <span>Progresso do Checklist</span>
+                    <span id="progress-text" class="text-pa-600">0 / 0 concluídos (0%)</span>
+                </div>
+                <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+                    <div id="progress-bar" class="bg-pa-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%;"></div>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button id="btn-check-all" type="button" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-pa-50 text-pa-700 border border-pa-200 hover:bg-pa-100 cursor-pointer">Marcar todos</button>
+                <button id="btn-uncheck-all" type="button" class="px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-slate-50 text-slate-700 border border-slate-300 hover:bg-slate-100 cursor-pointer">Desmarcar todos</button>
+                <button id="btn-print" type="button" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-pa-600 text-white hover:bg-pa-700 cursor-pointer">Imprimir / Salvar como PDF</button>
+            </div>
+        </div>
+    </div>
+
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 sm:p-8">
+            <h2 class="text-xl sm:text-2xl font-bold text-pa-700 border-b border-slate-200 pb-3 mb-4">Resumo Explicativo</h2>
+            <div class="space-y-4 text-slate-700 leading-relaxed text-sm sm:text-base">
+                <p>O tutorial de <strong>Reza Dorrani</strong> demonstra como dominar o controle de formulário no <strong>Power Apps</strong> utilizando um rastreador de recrutamento conectado ao SharePoint. A principal boa prática é <strong>reutilizar um único <code>Edit Form</code></strong> para criar, visualizar e editar registros alternando <code>New</code>, <code>View</code> ou <code>Edit</code>.</p>
+                <p>Também abrange layouts responsivos (<code>Snap to columns</code>, <code>WidthFit</code>, <strong>Custom Cards</strong>), validações condicionais via desbloqueio do cartão, <code>OnSuccess</code>/<code>OnFailure</code>, integração com <code>Gallery</code> e uso de <code>LastSubmit</code> na tela de sucesso.</p>
+            </div>
+        </section>
+
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-pa-50 border border-pa-200 rounded-xl p-5">
+                <div class="font-bold text-pa-700 mb-1">Edição em Massa de Cartões</div>
+                <p class="text-sm text-slate-700">Use <code>Ctrl</code> + <code>Ctrl + A</code> nos cartões para ajustar <code>Height</code> e <code>WidthFit</code> em lote.</p>
+            </div>
+            <div class="bg-pa-50 border border-pa-200 rounded-xl p-5">
+                <div class="font-bold text-pa-700 mb-1">Seleção de Controles Internos</div>
+                <p class="text-sm text-slate-700">Alterne <code>Layout</code> e clique em <strong>Undo</strong> para editar <code>Font</code>, <code>Size</code> e <code>FontWeight</code>.</p>
+            </div>
+            <div class="bg-pa-50 border border-pa-200 rounded-xl p-5">
+                <div class="font-bold text-pa-700 mb-1">Atualização de Esquema</div>
+                <p class="text-sm text-slate-700">Execute <strong>Refresh</strong> na conexão após alterar colunas no SharePoint.</p>
+            </div>
+        </section>
+
+        <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 sm:p-8">
+            <h2 class="text-xl sm:text-2xl font-bold text-pa-700 border-b border-slate-200 pb-3 mb-4">Tabela de Referência: Controles e Propriedades</h2>
+            <div class="overflow-x-auto rounded-lg border border-slate-200">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-pa-700 text-white">
+                            <th class="p-3.5 font-semibold">Controle</th>
+                            <th class="p-3.5 font-semibold">Propriedades e Funções</th>
+                            <th class="p-3.5 font-semibold">Papel no Fluxo</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                        <tr><td class="p-3.5 font-bold">Edit / Display Form</td><td class="p-3.5"><code>DataSource</code>, <code>Item</code>, <code>DefaultMode</code>, <code>Mode</code>, <code>Valid</code>, <code>Unsaved</code>, <code>LastSubmit</code>, <code>OnSuccess</code>, <code>OnFailure</code></td><td class="p-3.5 text-slate-600">Reutiliza 1 formulário para criar, ver e editar.</td></tr>
+                        <tr><td class="p-3.5 font-bold">Data Card</td><td class="p-3.5"><code>Height</code>, <code>WidthFit</code>, <code>Default</code>, <code>Required</code>, <code>Update</code>, <code>Visible</code></td><td class="p-3.5 text-slate-600">Desbloqueie para regras personalizadas e seções.</td></tr>
+                        <tr><td class="p-3.5 font-bold">Rating</td><td class="p-3.5"><code>Max</code>, <code>Default</code>, <code>Value</code></td><td class="p-3.5 text-slate-600">Substitui campo numérico dentro do cartão.</td></tr>
+                        <tr><td class="p-3.5 font-bold">Gallery</td><td class="p-3.5"><code>Items</code>, <code>Selected</code></td><td class="p-3.5 text-slate-600">Alimenta <code>Form.Item</code> via <code>Gallery.Selected</code>.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 sm:p-8">
+            <h2 class="text-xl sm:text-2xl font-bold text-pa-700 border-b border-slate-200 pb-3 mb-6">Checklist Interativo de Implementação</h2>
+            <div class="space-y-4">
+                <div class="border border-slate-200 rounded-lg p-4 space-y-2">
+                    <h3 class="font-bold text-slate-900">1. Estrutura e Layout</h3>
+                    <label class="flex items-start gap-3 cursor-pointer"><input type="checkbox" id="pa-1" class="custom-checkbox mt-1 h-4 w-4"><span class="checkbox-label text-sm">Inserir <strong>Edit Form</strong>, conectar <code>DataSource</code> e configurar <code>DefaultMode</code>.</span></label>
+                    <label class="flex items-start gap-3 cursor-pointer"><input type="checkbox" id="pa-2" class="custom-checkbox mt-1 h-4 w-4"><span class="checkbox-label text-sm">Ajustar <code>Snap to columns</code>, <code>WidthFit</code> e criar <strong>Custom Cards</strong>.</span></label>
+                    <label class="flex items-start gap-3 cursor-pointer"><input type="checkbox" id="pa-3" class="custom-checkbox mt-1 h-4 w-4"><span class="checkbox-label text-sm">Configurar <code>SubmitForm</code>, <code>OnSuccess</code>, <code>ResetForm</code> e <code>LastSubmit</code>.</span></label>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 py-5 text-center text-xs sm:text-sm text-slate-500">
+        Guia de Controle de Formulários no Power Apps • Progresso salvo automaticamente.
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const KEY = 'pa_form_checklist_state_v2';
+            const cbs = Array.from(document.querySelectorAll('input[type="checkbox"]'));
+            const bar = document.getElementById('progress-bar');
+            const txt = document.getElementById('progress-text');
+            let state = {};
+            try { state = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+            cbs.forEach(cb => {
+                cb.checked = !!state[cb.id];
+                cb.addEventListener('change', () => {
+                    state[cb.id] = cb.checked;
+                    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+                    update();
+                });
+            });
+            function update() {
+                const done = cbs.filter(c => c.checked).length;
+                const pct = cbs.length ? Math.round((done / cbs.length) * 100) : 0;
+                bar.style.width = pct + '%';
+                txt.textContent = done + ' / ' + cbs.length + ' concluídos (' + pct + '%)';
+            }
+            document.getElementById('btn-check-all').addEventListener('click', () => { cbs.forEach(c => { c.checked = true; state[c.id] = true; }); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} update(); });
+            document.getElementById('btn-uncheck-all').addEventListener('click', () => { cbs.forEach(c => { c.checked = false; state[c.id] = false; }); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} update(); });
+            document.getElementById('btn-print').addEventListener('click', () => window.print());
+            update();
+        });
+    <\/script>
+</body>
+</html>`;
+
+      function createDefaultPages() {
+        const now = new Date().toISOString();
+        return [
+          {
+            id: 'anexo-1-power-automate',
+            title: 'Guia & Checklist Interativo — Power Automate: Coluna SharePoint Alterada',
+            category: 'Power Automate',
+            filename: 'Guia & Checklist Interativo — Power Automate Coluna SharePoint Alterada.html',
+            html: POWER_AUTOMATE_HTML,
+            updatedAt: now,
+          },
+          {
+            id: 'anexo-2-power-apps',
+            title: 'Guia de Controle de Formulários no Power Apps — Recursos, Propriedades e Checklist',
+            category: 'Power Apps',
+            filename: 'guia_de_controle_de_formul_rios_no_power_apps_recursos_propriedades_e_checklist.html',
+            html: POWER_APPS_HTML,
+            updatedAt: now,
+          },
+        ];
+      }
+
+      // Acesso seguro a localStorage com fallback em memória
+      function readStorage() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : null;
+        } catch (err) {
+          return memoryFallbackPages;
+        }
+      }
+
+      function writeStorage(list) {
+        memoryFallbackPages = list.slice();
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+        } catch (err) {
+          toast('Aviso: armazenamento local indisponível; mantendo em memória.', 'info');
+        }
+      }
+
+      let pages = [];
+      let activeId = null;
+      let searchTerm = '';
+      let selectedCategory = 'Todas';
+      let confirmAction = null;
+
+      // DOM refs
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      const pagesList = document.getElementById('pages-list');
+      const searchInput = document.getElementById('search-input');
+      const categoryFilter = document.getElementById('category-filter');
+      const pageCountBadge = document.getElementById('page-count-badge');
+      const dashboardView = document.getElementById('dashboard-view');
+      const dashboardGrid = document.getElementById('dashboard-grid');
+      const viewerView = document.getElementById('viewer-view');
+      const htmlIframe = document.getElementById('html-iframe');
+      const headerTitle = document.getElementById('header-title');
+      const headerCategory = document.getElementById('header-category');
+      const headerFilename = document.getElementById('header-filename');
+      const viewerActions = document.getElementById('viewer-actions');
+
+      // Modal refs
+      const pageModal = document.getElementById('page-modal');
+      const modalTitle = document.getElementById('modal-title');
+      const pageForm = document.getElementById('page-form');
+      const editPageId = document.getElementById('edit-page-id');
+      const inputTitle = document.getElementById('input-title');
+      const inputCategory = document.getElementById('input-category');
+      const inputFilename = document.getElementById('input-filename');
+      const inputHtmlCode = document.getElementById('input-html-code');
+      const inputHtmlFile = document.getElementById('input-html-file');
+      const dropzone = document.getElementById('dropzone');
+
+      // Confirm modal refs
+      const confirmModal = document.getElementById('confirm-modal');
+      const confirmTitle = document.getElementById('confirm-title');
+      const confirmMessage = document.getElementById('confirm-message');
+
+      function toast(msg, type = 'info') {
+        const el = document.createElement('div');
+        const bg = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-red-600' : 'bg-slate-800';
+        el.className = `toast-in ${bg} text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg`;
+        el.textContent = msg;
+        document.getElementById('toast-container').appendChild(el);
+        setTimeout(() => el.remove(), 3000);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function extractTitle(html, fallback) {
+        const m = String(html || '').match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+        if (m && m[1].trim()) return m[1].replace(/\s+/g, ' ').trim();
+        return (fallback || 'Nova Página').replace(/\.(html|htm)$/i, '');
+      }
+
+      function sanitizeFilename(name, title) {
+        const base = (name || title || 'pagina').trim().replace(/\.(html|htm)$/i, '');
+        const clean = base.replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, '_') || 'pagina';
+        return `${clean}.html`;
+      }
+
+      function openConfirm(title, message, cb) {
+        confirmTitle.textContent = title;
+        confirmMessage.textContent = message;
+        confirmAction = cb;
+        confirmModal.classList.remove('hidden');
+        confirmModal.classList.add('flex');
+      }
+
+      function closeConfirm() {
+        confirmModal.classList.add('hidden');
+        confirmModal.classList.remove('flex');
+        confirmAction = null;
+      }
+
+      document.getElementById('btn-confirm-cancel').addEventListener('click', closeConfirm);
+      document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+        if (typeof confirmAction === 'function') confirmAction();
+        closeConfirm();
+      });
+
+      function openModal(page = null) {
+        if (page) {
+          modalTitle.textContent = 'Editar Página HTML';
+          editPageId.value = page.id;
+          inputTitle.value = page.title;
+          inputCategory.value = page.category || 'Geral';
+          inputFilename.value = page.filename || sanitizeFilename('', page.title);
+          inputHtmlCode.value = page.html || '';
+        } else {
+          modalTitle.textContent = 'Adicionar Página HTML';
+          editPageId.value = '';
+          pageForm.reset();
+          inputCategory.value = 'Geral';
+        }
+        inputHtmlFile.value = '';
+        pageModal.classList.remove('hidden');
+        pageModal.classList.add('flex');
+        inputTitle.focus();
+      }
+
+      function closeModal() {
+        pageModal.classList.add('hidden');
+        pageModal.classList.remove('flex');
+      }
+
+      // Listeners diretos para garantir abertura do modal
+      document.getElementById('btn-add-page').addEventListener('click', () => openModal(null));
+      document.getElementById('btn-dashboard-add').addEventListener('click', () => openModal(null));
+      document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+      document.getElementById('btn-cancel-modal').addEventListener('click', closeModal);
+
+      // Upload / FileReader
+      function loadHtmlFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const html = String(ev.target.result || '');
+          inputHtmlCode.value = html;
+          inputFilename.value = sanitizeFilename(file.name, inputTitle.value);
+          if (!inputTitle.value.trim()) {
+            inputTitle.value = extractTitle(html, file.name);
+          }
+          toast(`Arquivo "${file.name}" carregado!`, 'success');
+        };
+        reader.onerror = () => toast('Erro ao ler o arquivo HTML.', 'error');
+        reader.readAsText(file, 'UTF-8');
+      }
+
+      dropzone.addEventListener('click', () => inputHtmlFile.click());
+      inputHtmlFile.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) loadHtmlFile(e.target.files[0]);
+      });
+      dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dropzone-active'); });
+      dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dropzone-active'));
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dropzone-active');
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+          loadHtmlFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      // Salvar modal
+      pageForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = inputTitle.value.trim();
+        const category = inputCategory.value.trim() || 'Geral';
+        const html = inputHtmlCode.value;
+        const filename = sanitizeFilename(inputFilename.value, title);
+
+        if (!title || !html.trim()) {
+          toast('Preencha o título e o código HTML.', 'error');
+          return;
+        }
+
+        const editingId = editPageId.value;
+        if (editingId) {
+          const idx = pages.findIndex((p) => p.id === editingId);
+          if (idx !== -1) {
+            pages[idx] = { ...pages[idx], title, category, filename, html, updatedAt: new Date().toISOString() };
+            writeStorage(pages);
+            closeModal();
+            renderAll();
+            selectPage(editingId);
+            toast('Página atualizada!', 'success');
+          }
+          return;
+        }
+
+        const newPage = {
+          id: 'page-' + Date.now(),
+          title,
+          category,
+          filename,
+          html,
+          updatedAt: new Date().toISOString(),
+        };
+        pages.unshift(newPage);
+        writeStorage(pages);
+        closeModal();
+        renderAll();
+        selectPage(newPage.id);
+        toast('Nova página adicionada!', 'success');
+      });
+
+      // Seleção e renderização
+      function getFilteredPages() {
+        const q = searchTerm.toLowerCase().trim();
+        return pages.filter((p) => {
+          const catOk = selectedCategory === 'Todas' || (p.category || 'Geral') === selectedCategory;
+          const qOk = !q || p.title.toLowerCase().includes(q) || (p.category || '').toLowerCase().includes(q);
+          return catOk && qOk;
+        });
+      }
+
+      function renderCategoryOptions() {
+        const cats = [...new Set(pages.map((p) => p.category || 'Geral'))];
+        categoryFilter.innerHTML = '<option value="Todas">Todas as categorias</option>';
+        cats.forEach((c) => {
+          const opt = document.createElement('option');
+          opt.value = c;
+          opt.textContent = c;
+          if (c === selectedCategory) opt.selected = true;
+          categoryFilter.appendChild(opt);
+        });
+      }
+
+      function renderSidebar() {
+        const filtered = getFilteredPages();
+        pageCountBadge.textContent = `${pages.length} ${pages.length === 1 ? 'página' : 'páginas'}`;
+
+        const navHome = document.getElementById('btn-nav-home');
+        navHome.className = activeId === null
+          ? 'w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-semibold bg-brand-50 text-brand-700 cursor-pointer'
+          : 'w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer';
+
+        pagesList.innerHTML = '';
+        if (filtered.length === 0) {
+          pagesList.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Nenhuma página encontrada.</p>';
+          return;
+        }
+
+        filtered.forEach((p) => {
+          const active = p.id === activeId;
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.className = `w-full text-left p-2.5 rounded-xl border transition cursor-pointer ${
+            active ? 'bg-brand-50 border-brand-200 text-brand-800' : 'bg-white border-transparent hover:bg-slate-50 hover:border-slate-200 text-slate-800'
+          }`;
+          item.innerHTML = `
+            <div class="text-xs font-bold leading-snug line-clamp-2">${escapeHtml(p.title)}</div>
+            <div class="mt-1 flex items-center justify-between gap-2">
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">${escapeHtml(p.category || 'Geral')}</span>
+            </div>
+          `;
+          item.addEventListener('click', () => {
+            selectPage(p.id);
+            closeMobileSidebar();
+          });
+          pagesList.appendChild(item);
+        });
+      }
+
+      function renderDashboard() {
+        const filtered = getFilteredPages();
+        dashboardGrid.innerHTML = '';
+        filtered.forEach((p) => {
+          const card = document.createElement('div');
+          card.className = 'bg-white border border-slate-200 rounded-2xl p-5 shadow-sm hover:border-brand-300 transition flex flex-col justify-between gap-4';
+          card.innerHTML = `
+            <div>
+              <span class="inline-block text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200 mb-2.5">${escapeHtml(p.category || 'Geral')}</span>
+              <h3 class="text-base font-bold text-slate-900 leading-snug">${escapeHtml(p.title)}</h3>
+              <p class="text-xs text-slate-400 mt-1 truncate">${escapeHtml(p.filename || '')}</p>
+            </div>
+            <div class="flex items-center gap-2 pt-3 border-t border-slate-100">
+              <button type="button" data-open class="flex-1 py-2 px-3 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold cursor-pointer">Abrir</button>
+              <button type="button" data-edit class="py-2 px-2.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">Editar</button>
+              <button type="button" data-del class="py-2 px-2.5 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-xs font-semibold text-red-700 cursor-pointer">Excluir</button>
+            </div>
+          `;
+          card.querySelector('[data-open]').addEventListener('click', () => selectPage(p.id));
+          card.querySelector('[data-edit]').addEventListener('click', () => openModal(p));
+          card.querySelector('[data-del]').addEventListener('click', () => deletePage(p.id));
+          dashboardGrid.appendChild(card);
+        });
+      }
+
+      function renderAll() {
+        renderCategoryOptions();
+        renderSidebar();
+        renderDashboard();
+      }
+
+      function selectPage(id) {
+        activeId = id;
+        const page = pages.find((p) => p.id === id);
+        if (!page) {
+          headerTitle.textContent = 'Visão Geral';
+          headerCategory.classList.add('hidden');
+          headerFilename.textContent = 'Gerenciador de páginas HTML interativas';
+          viewerActions.classList.add('hidden');
+          viewerActions.classList.remove('flex');
+          viewerView.classList.add('hidden');
+          dashboardView.classList.remove('hidden');
+          htmlIframe.srcdoc = '';
+          renderSidebar();
+          return;
+        }
+
+        headerTitle.textContent = page.title;
+        headerCategory.textContent = page.category || 'Geral';
+        headerCategory.classList.remove('hidden');
+        headerFilename.textContent = page.filename || `${page.id}.html`;
+        viewerActions.classList.remove('hidden');
+        viewerActions.classList.add('flex');
+
+        dashboardView.classList.add('hidden');
+        viewerView.classList.remove('hidden');
+        htmlIframe.srcdoc = page.html;
+        renderSidebar();
+      }
+
+      function deletePage(id) {
+        const page = pages.find((p) => p.id === id);
+        if (!page) return;
+        openConfirm('Excluir página', `Deseja excluir "${page.title}"?`, () => {
+          pages = pages.filter((p) => p.id !== id);
+          writeStorage(pages);
+          if (activeId === id) selectPage(null);
+          renderAll();
+          toast('Página excluída.', 'info');
+        });
+      }
+
+      // Barra de ações do visualizador
+      document.getElementById('btn-open-tab').addEventListener('click', () => {
+        const page = pages.find((p) => p.id === activeId);
+        if (!page) return;
+        const url = URL.createObjectURL(new Blob([page.html], { type: 'text/html;charset=utf-8' }));
+        window.open(url, '_blank', 'noopener,noreferrer');
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      });
+
+      document.getElementById('btn-download-html').addEventListener('click', () => {
+        const page = pages.find((p) => p.id === activeId);
+        if (!page) return;
+        const url = URL.createObjectURL(new Blob([page.html], { type: 'text/html;charset=utf-8' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = sanitizeFilename(page.filename, page.title);
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        toast('Download iniciado!', 'success');
+      });
+
+      document.getElementById('btn-edit-page').addEventListener('click', () => {
+        const page = pages.find((p) => p.id === activeId);
+        if (page) openModal(page);
+      });
+
+      document.getElementById('btn-delete-page').addEventListener('click', () => {
+        if (activeId) deletePage(activeId);
+      });
+
+      // Navegação e filtros
+      searchInput.addEventListener('input', (e) => { searchTerm = e.target.value; renderAll(); });
+      categoryFilter.addEventListener('change', (e) => { selectedCategory = e.target.value; renderAll(); });
+      document.getElementById('btn-nav-home').addEventListener('click', () => { selectPage(null); closeMobileSidebar(); });
+      document.getElementById('btn-home-brand').addEventListener('click', () => { selectPage(null); closeMobileSidebar(); });
+
+      // Sidebar mobile
+      function closeMobileSidebar() {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+      document.getElementById('btn-toggle-sidebar').addEventListener('click', () => {
+        if (window.innerWidth < 1024) {
+          sidebar.classList.toggle('-translate-x-full');
+          backdrop.classList.toggle('hidden');
+        } else {
+          sidebar.classList.toggle('lg:hidden');
+        }
+      });
+      document.getElementById('btn-close-sidebar').addEventListener('click', closeMobileSidebar);
+      backdrop.addEventListener('click', closeMobileSidebar);
+
+      // Backup JSON & Restaurar
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const url = URL.createObjectURL(new Blob([JSON.stringify(pages, null, 2)], { type: 'application/json' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `central_guias_html_v2_${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        toast('Backup JSON exportado!', 'success');
+      });
+
+      document.getElementById('input-import-json').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(String(ev.target.result || ''));
+            if (!Array.isArray(parsed)) throw new Error('JSON inválido');
+            openConfirm('Importar JSON', `Importar ${parsed.length} página(s) substituindo a lista atual?`, () => {
+              pages = parsed.map((p, i) => ({
+                id: p.id || `imp-${Date.now()}-${i}`,
+                title: p.title || `Página ${i + 1}`,
+                category: p.category || 'Geral',
+                filename: p.filename || sanitizeFilename('', p.title),
+                html: p.html || '',
+                updatedAt: p.updatedAt || new Date().toISOString(),
+              }));
+              writeStorage(pages);
+              selectPage(null);
+              renderAll();
+              toast('Backup importado!', 'success');
+            });
+          } catch (err) {
+            toast('Falha ao importar JSON.', 'error');
+          }
+          e.target.value = '';
+        };
+        reader.readAsText(file, 'UTF-8');
+      });
+
+      document.getElementById('btn-restore-defaults').addEventListener('click', () => {
+        openConfirm('Restaurar anexos originais', 'Recarregar os dois guias HTML originais e substituir a lista atual?', () => {
+          pages = createDefaultPages();
+          writeStorage(pages);
+          selectedCategory = 'Todas';
+          selectPage(null);
+          renderAll();
+          toast('Anexos originais restaurados!', 'success');
+        });
+      });
+
+      // Inicialização segura
+      const stored = readStorage();
+      if (stored && stored.length > 0) {
+        pages = stored;
+      } else {
+        pages = createDefaultPages();
+        writeStorage(pages);
+      }
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
